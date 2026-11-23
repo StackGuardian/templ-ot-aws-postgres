@@ -70,7 +70,7 @@ aws secretsmanager get-secret-value --secret-id <master_user_secret_arn> --query
 
 | Name | Description | Default |
 |---|---|---|
-| `name_prefix` | Prefix for all resource names | `"demo"` |
+| `name_prefix` | Prefix for all resource names, no hyphen at the end and no two hyphens in a row | `"demo"` |
 | `region` | AWS region | `"eu-central-1"` |
 | `advanced_settings` | Object with the settings below, all optional | `{}` |
 
@@ -78,16 +78,16 @@ aws secretsmanager get-secret-value --secret-id <master_user_secret_arn> --query
 
 | Name | Description | Default |
 |---|---|---|
-| `vpc_cidr` | CIDR block of the VPC | `"10.0.0.0/16"` |
-| `engine_version` | PostgreSQL major version | `"17"` |
+| `vpc_cidr` | CIDR block of the VPC, prefix length /16 to /20 | `"10.0.0.0/16"` |
+| `engine_version` | PostgreSQL major version. Upgrades only, no downgrade | `"17"` |
 | `instance_class` | RDS instance class | `"db.t4g.micro"` |
 | `allocated_storage` | Storage in GiB (autoscaling up to twice the size) | `20` |
-| `database_name` | Initial database | `"app"` |
-| `master_username` | Master user | `"dbadmin"` |
+| `database_name` | Initial database. Set at creation only, a change replaces the database | `"app"` |
+| `master_username` | Master user. Set at creation only, a change replaces the database | `"dbadmin"` |
 | `multi_az` | Standby in a second AZ | `false` |
 | `backup_retention_days` | Days to keep automated backups, at least 1 | `7` |
 | `deletion_protection` | Protect the instance from deletion | `false` |
-| `skip_final_snapshot` | Skip the final snapshot on destroy | `true` |
+| `skip_final_snapshot` | Skip the final snapshot on destroy. The snapshot name has a per deployment suffix and the snapshot stays until you delete it | `true` |
 | `log_retention_days` | Log retention in CloudWatch | `90` |
 | `tags` | Additional tags for all resources | `{}` |
 

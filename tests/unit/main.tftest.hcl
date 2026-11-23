@@ -201,3 +201,94 @@ run "backup_retention_above_35_days_is_rejected" {
 
   expect_failures = [var.advanced_settings]
 }
+
+# U-13
+run "engine_version_can_change_on_an_existing_database" {
+  command = plan
+
+  assert {
+    condition     = aws_db_parameter_group.this.name_prefix == "demo-postgres-"
+    error_message = "The parameter group needs a generated name (name_prefix). A fixed name clashes with the old group when the engine family changes."
+  }
+
+  assert {
+    condition     = aws_db_instance.this.allow_major_version_upgrade
+    error_message = "RDS rejects a major version change unless allow_major_version_upgrade is true."
+  }
+}
+
+# U-14
+run "final_snapshot_name_is_unique_per_deployment" {
+  command = apply
+
+  variables {
+    advanced_settings = {
+      skip_final_snapshot = false
+    }
+  }
+
+  assert {
+    condition     = can(regex("^demo-postgres-final-[0-9a-f]{8}$", aws_db_instance.this.final_snapshot_identifier))
+    error_message = "The final snapshot name needs a per deployment suffix, otherwise a second destroy fails on the existing snapshot."
+  }
+}
+
+# U-15
+run "invalid_database_name_is_rejected" {
+  command = plan
+
+  variables {
+    advanced_settings = {
+      database_name = "my-app"
+    }
+  }
+
+  expect_failures = [var.advanced_settings]
+}
+
+# U-16
+run "invalid_master_username_is_rejected" {
+  command = plan
+
+  variables {
+    advanced_settings = {
+      master_username = "1admin"
+    }
+  }
+
+  expect_failures = [var.advanced_settings]
+}
+
+# U-17
+run "name_prefix_with_trailing_or_double_hyphen_is_rejected" {
+  command = plan
+
+  variables {
+    name_prefix = "demo-"
+  }
+
+  expect_failures = [var.name_prefix]
+}
+
+run "name_prefix_with_double_hyphen_is_rejected" {
+  command = plan
+
+  variables {
+    name_prefix = "a--b"
+  }
+
+  expect_failures = [var.name_prefix]
+}
+
+# U-18
+run "vpc_cidr_outside_16_to_20_is_rejected" {
+  command = plan
+
+  variables {
+    advanced_settings = {
+      vpc_cidr = "10.0.0.0/24"
+    }
+  }
+
+  expect_failures = [var.advanced_settings]
+}

@@ -4,8 +4,8 @@ variable "name_prefix" {
   default     = "demo"
 
   validation {
-    condition     = can(regex("^[a-z][a-z0-9-]{1,15}$", var.name_prefix))
-    error_message = "Use 2-16 lowercase letters, digits or hyphens, starting with a letter."
+    condition     = length(var.name_prefix) <= 16 && can(regex("^[a-z]([a-z0-9]|-[a-z0-9])+$", var.name_prefix))
+    error_message = "Use 2-16 lowercase letters, digits or hyphens, starting with a letter. No hyphen at the end and no two hyphens in a row."
   }
 }
 
@@ -23,8 +23,8 @@ variable "advanced_settings" {
     engine_version        = optional(string, "17")           # PostgreSQL major version
     instance_class        = optional(string, "db.t4g.micro") # RDS instance class
     allocated_storage     = optional(number, 20)             # Storage in GiB, autoscaling up to twice the size
-    database_name         = optional(string, "app")          # Name of the initial database
-    master_username       = optional(string, "dbadmin")      # Master user name. The password is generated and stored in Secrets Manager.
+    database_name         = optional(string, "app")          # Name of the initial database. Set at creation only, a change replaces the database.
+    master_username       = optional(string, "dbadmin")      # Master user name. Set at creation only, a change replaces the database. The password is generated and stored in Secrets Manager.
     multi_az              = optional(bool, false)            # Run a standby in a second AZ
     backup_retention_days = optional(number, 7)              # Days to keep automated backups
     deletion_protection   = optional(bool, false)            # Protect the instance from deletion. Off by default so the demo can be destroyed.
@@ -38,6 +38,22 @@ variable "advanced_settings" {
   validation {
     condition     = can(cidrnetmask(var.advanced_settings.vpc_cidr))
     error_message = "Must be a valid IPv4 CIDR block."
+  }
+
+  # The two subnets are 8 bits smaller than the VPC, and AWS subnets must be at least /28.
+  validation {
+    condition     = try(tonumber(split("/", var.advanced_settings.vpc_cidr)[1]) >= 16 && tonumber(split("/", var.advanced_settings.vpc_cidr)[1]) <= 20, false)
+    error_message = "Use a VPC CIDR with a prefix length between /16 and /20, so that the subnets are at least /28."
+  }
+
+  validation {
+    condition     = can(regex("^[A-Za-z][A-Za-z0-9_]{0,62}$", var.advanced_settings.database_name))
+    error_message = "The database name must start with a letter and contain only letters, digits and underscores (up to 63 characters)."
+  }
+
+  validation {
+    condition     = can(regex("^[A-Za-z][A-Za-z0-9_]{0,62}$", var.advanced_settings.master_username))
+    error_message = "The master username must start with a letter and contain only letters, digits and underscores (up to 63 characters)."
   }
 
   validation {
