@@ -22,23 +22,23 @@ Use it when an application or a demo needs a secure PostgreSQL database.
 
 | Field | What it does | Default |
 |---|---|---|
-| Name prefix | Prefix for all resource names. 2 to 16 lowercase letters, digits or hyphens, starting with a letter | `demo` |
+| Name prefix | Prefix for all resource names. 2 to 16 lowercase letters, digits or hyphens, starting with a letter. No hyphen at the end and no two hyphens in a row | `demo` |
 | Region | AWS region | `eu-central-1` |
 
 **Advanced Settings** (tick "Show advanced settings" to change them):
 
 | Field | What it does | Default |
 |---|---|---|
-| VPC cidr | IP range of the new network | `10.0.0.0/16` |
-| Engine version | PostgreSQL major version. The list contains the versions in RDS standard support | `17` |
+| VPC cidr | IP range of the new network. Prefix length between /16 and /20 | `10.0.0.0/16` |
+| Engine version | PostgreSQL major version. The list contains the versions in RDS standard support. You can upgrade to a newer version later, but not go back. RDS allows only some upgrade paths, and a major upgrade takes the database offline for a few minutes | `17` |
 | Instance class | Size of the database server. Burstable (t4g, t3), general purpose (m5, m6g, m7g) or memory optimized (r6g, r7g) | `db.t4g.micro` |
 | Allocated storage | Storage in GiB. Storage autoscaling can grow it up to twice this size | `20` |
-| Database name | Name of the first database | `app` |
-| Master username | Name of the admin user | `dbadmin` |
+| Database name | Name of the first database. Letters, digits and underscores, starting with a letter. **Set at creation only:** changing it later replaces the database and its data | `app` |
+| Master username | Name of the admin user. Letters, digits and underscores, starting with a letter. **Set at creation only:** changing it later replaces the database and its data | `dbadmin` |
 | Multi az | Runs a standby in a second zone for high availability | off |
 | Backup retention days | How many days automated backups are kept, 1 to 35 | `7` |
 | Deletion protection | Protects the database from deletion. Keep it off for demos | off |
-| Skip final snapshot | Skips the last backup when the database is deleted | on |
+| Skip final snapshot | Skips the last backup when the database is deleted. A final snapshot stays after the delete and is billed until you remove it | on |
 | Log retention days | How long database logs and flow logs are kept | `90` |
 | Tags | Extra tags added to all resources | none |
 
@@ -64,9 +64,11 @@ Creating the database takes about 5 to 10 minutes.
 
 ## Cost and cleanup
 
-The database and its storage are billed per hour, also when idle. Secrets Manager bills per secret and month. Destroy the resources from the workflow when the demo is over. With the defaults, no final backup is kept.
+The database and its storage are billed per hour, also when idle. Secrets Manager bills per secret and month. Destroy the resources from the workflow when the demo is over. With the defaults, no final backup is kept. If you switch off "Skip final snapshot", the snapshot is not part of the deployment: it stays after the destroy and is billed until you delete it in the RDS console. Its name ends with a short suffix, so a later deployment with the same prefix can create its own.
 
 ## Limits
 
 - Single instance unless you switch on Multi az in the advanced settings
 - No access from outside the VPC
+- The VPC has no internet gateway, no NAT gateway and no VPC endpoints, so a client placed there cannot call AWS APIs, for example to read the password from Secrets Manager. Add an endpoint or a NAT gateway in your own setup, or read the secret from outside and pass it on
+- A database cannot move to an older PostgreSQL version

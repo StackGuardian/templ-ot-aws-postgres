@@ -1,5 +1,9 @@
 locals {
   identifier = "${var.name_prefix}-postgres"
+
+  # Short suffix from the VPC id, which is new for every deployment. It keeps the final
+  # snapshot name unique, so a second destroy with the same name_prefix does not fail.
+  snapshot_suffix = substr(sha256(aws_vpc.this.id), 0, 8)
 }
 
 resource "aws_db_subnet_group" "this" {
@@ -8,8 +12,10 @@ resource "aws_db_subnet_group" "this" {
 }
 
 resource "aws_db_parameter_group" "this" {
-  name   = local.identifier
-  family = "postgres${split(".", var.advanced_settings.engine_version)[0]}"
+  # name_prefix, not name: a new major version changes the family, which replaces the group.
+  # With create_before_destroy a fixed name would clash with the old group.
+  name_prefix = "${local.identifier}-"
+  family      = "postgres${split(".", var.advanced_settings.engine_version)[0]}"
 
   parameter {
     name  = "rds.force_ssl"
@@ -99,8 +105,11 @@ resource "aws_db_instance" "this" {
   copy_tags_to_snapshot     = true
   deletion_protection       = var.advanced_settings.deletion_protection
   skip_final_snapshot       = var.advanced_settings.skip_final_snapshot
-  final_snapshot_identifier = var.advanced_settings.skip_final_snapshot ? null : "${local.identifier}-final"
+  final_snapshot_identifier = var.advanced_settings.skip_final_snapshot ? null : "${local.identifier}-final-${local.snapshot_suffix}"
   apply_immediately         = true
+
+  # RDS requires this to move engine_version to a newer major version.
+  allow_major_version_upgrade = true
 
   depends_on = [aws_cloudwatch_log_group.db]
 }
