@@ -5,7 +5,8 @@
     "name_prefix": {
       "type": "string",
       "default": "demo",
-      "pattern": "^[a-z][a-z0-9-]{1,15}$"
+      "pattern": "^[a-z]([a-z0-9]|-[a-z0-9])+$",
+      "maxLength": 16
     },
     "region": {
       "type": "string",
@@ -114,13 +115,13 @@
                 "vpc_cidr": {
                   "title": "VPC cidr",
                   "type": "string",
-                  "description": "CIDR block of the VPC",
+                  "description": "CIDR block of the VPC. Use a prefix length between /16 and /20",
                   "default": "10.0.0.0/16"
                 },
                 "engine_version": {
                   "title": "Engine version",
                   "type": "string",
-                  "description": "PostgreSQL major version",
+                  "description": "PostgreSQL major version. You can upgrade to a newer version, but not go back. RDS allows only some upgrade paths, and a major upgrade takes the database offline for a few minutes",
                   "default": "17",
                   "enum": [
                     "18",
@@ -204,14 +205,16 @@
                 "database_name": {
                   "title": "Database name",
                   "type": "string",
-                  "description": "Name of the initial database",
-                  "default": "app"
+                  "description": "Name of the initial database. Letters, digits and underscores, starting with a letter. Set at creation only: changing it later replaces the database and its data",
+                  "default": "app",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,62}$"
                 },
                 "master_username": {
                   "title": "Master username",
                   "type": "string",
-                  "description": "Master user name. The password is generated and stored in Secrets Manager.",
-                  "default": "dbadmin"
+                  "description": "Master user name. Letters, digits and underscores, starting with a letter. Set at creation only: changing it later replaces the database and its data. The password is generated and stored in Secrets Manager",
+                  "default": "dbadmin",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,62}$"
                 },
                 "multi_az": {
                   "title": "Multi az",
@@ -308,7 +311,7 @@
                 "skip_final_snapshot": {
                   "title": "Skip final snapshot",
                   "type": "boolean",
-                  "description": "Skip the final snapshot on destroy",
+                  "description": "Skip the final snapshot on destroy. A final snapshot stays after the database is deleted and is billed until you delete it",
                   "default": true
                 },
                 "log_retention_days": {

@@ -33,6 +33,12 @@ tofu test -test-directory=tests/integration   # needs cloud credentials
 | U-10 | Unit | Database uses two private subnets in two AZs | done |
 | U-11 | Unit | Log exports, enhanced monitoring and VPC flow logs are enabled | done |
 | U-12 | Unit | `advanced_settings.backup_retention_days` above 35 is rejected | done |
+| U-13 | Unit | Parameter group uses a generated name and the instance allows major version upgrades, so changing the engine version works | done |
+| U-14 | Unit | With `advanced_settings.skip_final_snapshot = false` the final snapshot name has a per deployment suffix | done |
+| U-15 | Unit | `advanced_settings.database_name` that RDS rejects (for example `my-app`) is rejected | done |
+| U-16 | Unit | `advanced_settings.master_username` that RDS rejects (for example `1admin`) is rejected | done |
+| U-17 | Unit | `name_prefix` ending with a hyphen or with two hyphens in a row (for example `demo-`, `a--b`) is rejected | done |
+| U-18 | Unit | `advanced_settings.vpc_cidr` with a prefix length outside /16 to /20 is rejected | done |
 | I-01 | Integration | DB instance status is `available` | done |
 | I-02 | Integration | Endpoint resolves to private IPs inside the VPC | done |
 | I-03 | Integration | Master password secret exists in Secrets Manager (value is not read) | done |
